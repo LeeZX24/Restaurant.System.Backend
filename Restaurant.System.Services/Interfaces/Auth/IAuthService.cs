@@ -1,5 +1,6 @@
 using Restaurant.System.Models.Dtos.Requests;
 using Restaurant.System.Models.Dtos.Responses;
+using Restaurant.System.Models.Enums;
 
 namespace Restaurant.System.Services.Interfaces.Auth
 {
@@ -12,5 +13,7 @@ namespace Restaurant.System.Services.Interfaces.Auth
         public Task<AppLogoutResponse> LogoutAsync(AppLogoutRequest logoutDetails);
 
         public Task<AppChangePasswordResponse> ChangePasswordAsync(AppChangePasswordRequest changePasswordDetails);
+
+        Task<AppLoginResponse> PasskeyLoginAsync(Guid userId, UserType userType);
     }
 }

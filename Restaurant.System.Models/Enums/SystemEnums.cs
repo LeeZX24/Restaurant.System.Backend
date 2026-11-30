@@ -39,7 +39,8 @@ namespace Restaurant.System.Models.Enums
     public enum UserType
     {
         Member,
-        Staff
+        Staff,
+        Administrator
     }
 
     public enum OrderType
@@ -54,5 +55,11 @@ namespace Restaurant.System.Models.Enums
         Pending = 0,
         Success = 1,
         Failed = 2
+    }
+
+    public enum AuthenticationChallengeType
+    {
+        PasskeyRegistration = 1,
+        PasskeyAuthentication = 2
     }
 }
