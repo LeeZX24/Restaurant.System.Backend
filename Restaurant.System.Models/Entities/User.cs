@@ -10,5 +10,8 @@ namespace Restaurant.System.Models.Entities
         public Guid UserId { get; set; }
         public DateTime LoginDateTime { get; set; }
         public DateTime LogoutDateTime { get; set; }
+        public OpaqueCredential? OpaqueCredential { get; set; }
+        public List<PasskeyCredential> PasskeyCredentials { get; set; } = [];
+        public List<AuthenticationSession> AuthenticationSessions { get; set; } = [];
     }
 }

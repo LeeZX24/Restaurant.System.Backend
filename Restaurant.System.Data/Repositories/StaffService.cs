@@ -21,6 +21,13 @@ namespace Restaurant.System.Data.Repositories
 
             return staff;
         }
+        
+        public async Task<Staff> GetStaffByUserId(Guid userId)
+        {
+            var staff = (await _staffRepository.GetByFieldAsync(e => e.StaffId == userId)).FirstOrDefault();
+
+            return staff;
+        }
 
         public async Task AddNewStaff(Staff Staff)
         {

@@ -20,6 +20,11 @@ namespace Restaurant.System.Data
         public DbSet<User> Users => Set<User>();
         public DbSet<Address> Addresses => Set<Address>();
 
+
+        public DbSet<OpaqueCredential> OpaqueCredentials => Set<OpaqueCredential>();
+        public DbSet<PasskeyCredential> PasskeyCredentials => Set<PasskeyCredential>();
+        public DbSet<AuthenticationSession> AuthenticationSessions => Set<AuthenticationSession>();
+
         // Menu
         public DbSet<Menu> Menus => Set<Menu>();
         public DbSet<MenuCategory> MenuCategories => Set<MenuCategory>();
@@ -41,6 +46,7 @@ namespace Restaurant.System.Data
         public DbSet<Dropdown> Dropdowns => Set<Dropdown>();
         public DbSet<Navigation> Navigations => Set<Navigation>();
         public DbSet<NavigationRole> NavigationRoles => Set<NavigationRole>();
+        public DbSet<AuthenticationChallenge> AuthenticationChallenges => Set<AuthenticationChallenge>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -76,6 +82,12 @@ namespace Restaurant.System.Data
             builder.Entity<Dropdown>().ToTable("Dropdowns");
             builder.Entity<Navigation>().ToTable("Navigations");
             builder.Entity<NavigationRole>().ToTable("NavigationRoles");
+
+            // Authentications
+            builder.Entity<OpaqueCredential>().ToTable("OpaqueCredentials");
+            builder.Entity<PasskeyCredential>().ToTable("PasskeyCredentials");
+            builder.Entity<AuthenticationSession>().ToTable("AuthenticationSessions");
+            builder.Entity<AuthenticationChallenge>().ToTable("AuthenticationChallenges");
             #endregion
 
             #region Member
@@ -205,6 +217,96 @@ namespace Restaurant.System.Data
                     nr.RoleCode
                 })
                 .IsUnique();
+            #endregion
+
+            #region Authentication
+            builder.Entity<User>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+                
+                entity.HasOne(x => x.OpaqueCredential)
+                    .WithOne(x => x.UserInfo)
+                    .HasForeignKey<OpaqueCredential>(x => x.UserId)
+                    .HasPrincipalKey<User>(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(x => x.PasskeyCredentials)
+                    .WithOne(x => x.UserInfo)
+                    .HasForeignKey(x => x.UserId)
+                    .HasPrincipalKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasMany(x => x.AuthenticationSessions)
+                    .WithOne(x => x.UserInfo)
+                    .HasForeignKey(x => x.UserId)
+                    .HasPrincipalKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<OpaqueCredential>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => x.UserId)
+                    .IsUnique();
+
+                entity.Property(x => x.CredentialRecord)
+                    .IsRequired();
+            });
+
+            builder.Entity<PasskeyCredential>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => x.PasskeyId)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.CredentialId)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.UserId);
+            });
+
+            builder.Entity<AuthenticationSession>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => x.SessionId)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.RefreshTokenHash)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.UserId);
+            });
+
+            builder.Entity<AuthenticationChallenge>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.HasIndex(x => x.ChallengeId)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.Challenge)
+                    .IsUnique();
+
+                entity.HasIndex(x => x.UserId);
+
+                entity.HasIndex(x => x.ExpiresAt);
+
+                entity.Property(x => x.Challenge)
+                    .IsRequired();
+
+                entity.Property(x => x.OptionsJson)
+                    .IsRequired();
+
+                entity.HasOne<User>()
+                    .WithMany()
+                    .HasForeignKey(x => x.UserId)
+                    .HasPrincipalKey(x => x.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
             #endregion
         }
     }

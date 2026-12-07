@@ -24,6 +24,7 @@ namespace Restaurant.System.Services.Extensions
 
             #region Auth
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IPasskeyService, PasskeyService>();
             #endregion
 
             #region Maintenance
@@ -33,6 +34,9 @@ namespace Restaurant.System.Services.Extensions
 
             #region General Services
             services.AddScoped<IDropdownSelectionService, DropdownSelectionService>();
+            #endregion
+
+            #region Customer
             #endregion
 
             return services;

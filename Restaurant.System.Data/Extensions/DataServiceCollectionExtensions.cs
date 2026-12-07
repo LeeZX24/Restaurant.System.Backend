@@ -23,8 +23,8 @@ namespace Restaurant.System.Data.Extensions
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IStaffRolesService, StaffRolesService>();
             services.AddScoped<IDropdownService, DropdownService>();
-            // services.AddScoped<IMemberService, MemberService>();
-            // services.AddScoped<IMemberService, MemberService>();
+            services.AddScoped<IAuthenticationChallengeService, AuthenticationChallengeService>();
+            services.AddScoped<IPasskeyCredentialService, PasskeyCredentialService>();
             // services.AddScoped<IMemberService, MemberService>();
 
 

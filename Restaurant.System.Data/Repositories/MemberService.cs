@@ -27,6 +27,7 @@ namespace Restaurant.System.Data.Repositories
 
             return member;
         }
+        
         public async Task<Member> GetMemberByEmail(string Email)
         {
             var member = (await _memberRepository.GetByFieldAsync(e => e.Email == Email)).FirstOrDefault();
