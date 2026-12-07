@@ -31,6 +31,11 @@ namespace Restaurant.System.Data.Repositories
         {
             return (await _userRepository.GetByFieldAsync(user => user.UserId == userId)).FirstOrDefault();
         }
+        
+        public async Task<User> GetUserSessionByType(Guid userId, UserType userType)
+        {
+            return (await _userRepository.GetByFieldAsync(user => user.UserId == userId && user.UserType == userType)).FirstOrDefault();
+        }
 
         public async Task<DateTime> GetUserLastLogin(Guid userId)
         {

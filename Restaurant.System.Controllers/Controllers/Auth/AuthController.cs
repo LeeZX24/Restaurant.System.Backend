@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Restaurant.System.Controllers.Controllers.Base;
@@ -13,10 +14,15 @@ namespace Restaurant.System.Controllers.Controllers.Auth
     public class AuthController : ApiControllerBase
     {
         private readonly IAuthService _authService;
+        private readonly IPasskeyService _passkeyService;
 
-        public AuthController(IAuthService authService)
+        public AuthController(
+            IAuthService authService,
+            IPasskeyService passkeyService
+        )
         {
             _authService = authService;
+            _passkeyService = passkeyService;
         }
 
         [HttpGet("test")]
@@ -113,6 +119,118 @@ namespace Restaurant.System.Controllers.Controllers.Auth
             catch (Exception)
             {
                 return StatusCode(500, new { Message = "Internal server error" }); // 500
+            }
+        }
+
+        [Authorize]
+        [HttpPost("passkeys/register/start")]
+        public async Task<IActionResult> StartPasskeyRegistration()
+        {
+            Console.WriteLine("START REGISTRATION ACTION REACHED");
+            try
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException("User ID claim is missing.");
+                var userTypeClaim = User.FindFirstValue("UserType") ?? throw new UnauthorizedAccessException("User Type claim is missing.");
+
+                if(!Guid.TryParse(userIdClaim, out var userId)) throw new UnauthorizedAccessException("Invalid User ID claim.");
+
+                if (!Enum.TryParse<UserType>(userTypeClaim, true, out var userType)) 
+                    throw new UnauthorizedAccessException($"Invalid User Type claim: {userTypeClaim}");
+
+                var response = await _passkeyService.StartRegistrationAsync(
+                    userId,
+                    userType);
+
+                return Ok(response);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Console.WriteLine($"Authorization Error: {ex}");
+
+                return Unauthorized(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Passkey Registration Error: {ex}");
+                return StatusCode(500, new { Message = "Internal server error" }); // 500
+            }
+        }
+
+        [Authorize]
+        [HttpPost("passkeys/register/finish")]
+        public async Task<IActionResult> CompletePasskeyRegistration([FromBody] PasskeyRegistrationRequest request)
+        {
+            try
+            {
+                var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+                if(!Guid.TryParse(userIdClaim, out var userId)) throw new UnauthorizedAccessException("Invalid User ID claim.");
+
+                await _passkeyService.CompleteRegistrationAsync(userId, request);
+
+                return Ok(new { Message = "Passkey registered successfully." });
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Console.WriteLine($"Authorization Error: {ex}");
+
+                return Unauthorized(new { Message = ex.Message });
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, new { Message = "Internal server error" }); // 500
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpPost("passkeys/login/start")]
+        public async Task<IActionResult> StartPasskeyLogin()
+        {
+            try
+            {
+                var response =
+                    await _passkeyService.StartAuthenticationAsync();
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Passkey Login Start Error: {ex}");
+
+                return StatusCode(500, new
+                {
+                    Message = "Failed to start passkey authentication."
+                });
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpPost("passkeys/login/finish")]
+        public async Task<IActionResult> CompletePasskeyLogin([FromBody] PasskeyAuthenticationRequest request)
+        {
+            try
+            {
+                var response =
+                    await _passkeyService.CompleteAuthenticationAsync(request);
+
+                return Ok(response);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { Message = ex.Message });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { Message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Passkey Login Error: {ex}");
+
+                return StatusCode(500, new
+                {
+                    Message = "Failed to authenticate using passkey."
+                });
             }
         }
     }

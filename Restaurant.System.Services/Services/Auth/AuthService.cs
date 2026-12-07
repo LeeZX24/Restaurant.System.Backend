@@ -300,5 +300,157 @@ namespace Restaurant.System.Services.Services.Auth
       // E. Write Token to String
       return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    public async Task<AppLoginResponse> PasskeyLoginAsync(Guid userId, UserType userType)
+    {
+        var response = new AppLoginResponse();
+
+        // Retrieve the existing user session.
+        var userSession = await _userService.GetUserSessionByType(
+            userId,
+            userType);
+
+        if (userSession is null)
+        {
+            throw new UnauthorizedAccessException(
+                "User account not found.");
+        }
+
+        // MEMBER LOGIN
+        if (userType == UserType.Member)
+        {
+            var member = await _memberService.GetMemberByCustomer(userId)
+                ?? throw new UnauthorizedAccessException(
+                    "Member account not found.");
+
+            await _userService.UpdateUserLogin(userId);
+
+            response.Token = GenerateJwtToken(
+                member.MemberId,
+                member.Email,
+                "Member",
+                UserType.Member.ToString());
+
+            response.ExpireAt = DateTime.UtcNow.AddHours(1);
+
+            response.Status = Status.Success;
+            response.Message = "Login Success.";
+
+            response.UserInfo = new()
+            {
+                UserType = UserType.Member,
+
+                CustomerId = member.CustomerId,
+
+                ProfileInfo = new()
+                {
+                    LastName = member.LastName,
+                    FirstName = member.FirstName
+                },
+
+                AccountInfo = new()
+                {
+                    Identifier = member.Email,
+                    Email = member.Email
+                },
+
+                SecurityInfo = new()
+                {
+                    IsEmailVerified = true,
+                    IsMfaEnabled = true
+                },
+
+                Roles =
+                [
+                    new RoleDto
+                    {
+                        RoleCode = "Member",
+                        RoleName = "Member"
+                    }
+                ]
+            };
+
+            return response;
+        }
+
+        // STAFF / ADMINISTRATOR LOGIN
+        if (userType == UserType.Staff ||
+            userType == UserType.Administrator)
+        {
+            var staff = await _staffService.GetStaffByUserId(userId)
+                ?? throw new UnauthorizedAccessException(
+                    "Staff account not found.");
+
+            List<RoleDto> roleList = [];
+
+            var staffRolesList =
+                await _staffRolesService.GetStaffRolesList(staff.Username);
+
+            foreach (StaffRoles staffRoles in staffRolesList)
+            {
+                var userRole = await _roleService.GetRoleDetail(
+                    staffRoles.RoleCode)
+                    ?? throw new UnauthorizedAccessException(
+                        $"Role '{staffRoles.RoleCode}' not found.");
+
+                roleList.Add(new RoleDto
+                {
+                    RoleCode = userRole.RoleCode,
+                    RoleName = userRole.RoleName
+                });
+            }
+
+            if (roleList.Count == 0)
+            {
+                throw new UnauthorizedAccessException(
+                    "Staff account has no assigned roles.");
+            }
+
+            await _userService.UpdateUserLogin(userId);
+
+            response.Token = GenerateJwtToken(
+                staff.StaffId,
+                staff.Username,
+                roleList[0].RoleCode,
+                roleList[0].RoleName);
+
+            response.ExpireAt = DateTime.UtcNow.AddHours(1);
+
+            response.Status = Status.Success;
+            response.Message = "Login Success.";
+
+            response.UserInfo = new()
+            {
+                UserType = UserType.Staff,
+
+                ProfileInfo = new()
+                {
+                    LastName = staff.LastName,
+                    FirstName = staff.FirstName
+                },
+
+                AccountInfo = new()
+                {
+                    Identifier = staff.Username,
+                    Username = staff.Username,
+                    Email = staff.Email
+                },
+
+                SecurityInfo = new()
+                {
+                    IsEmailVerified = true,
+                    IsMfaEnabled = true,
+                    MustChangePassword = false
+                },
+
+                Roles = roleList
+            };
+
+            return response;
+        }
+
+        throw new UnauthorizedAccessException(
+            "Unsupported user type.");
+    }
   }
 }

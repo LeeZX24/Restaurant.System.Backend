@@ -7,6 +7,7 @@ namespace Restaurant.System.Data.Interfaces
     {
         Task<List<Staff>> GetStaffList();
         Task<Staff> GetStaffDetail(string Username);
+        Task<Staff> GetStaffByUserId(Guid userId);
         Task AddNewStaff(Staff Staff);
         Task DeleteStaff(string Username);
         Task UpdateStaff(Staff Staff);

@@ -152,16 +152,43 @@ builder.Services.AddAuthentication(options =>
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 })
 .AddJwtBearer(options =>
-options.TokenValidationParameters = new TokenValidationParameters
 {
-    ValidateIssuer = true,
-    ValidateAudience = true,
-    ValidateLifetime = true,
-    ValidateIssuerSigningKey = true,
-    ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
-    ValidAudience = builder.Configuration["JwtSettings:Audience"],
-    IssuerSigningKey = new SymmetricSecurityKey(key),
-    ClockSkew = TimeSpan.Zero
+    options.IncludeErrorDetails = true;
+
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+
+        ValidIssuer = builder.Configuration["JwtSettings:Issuer"],
+        ValidAudience = builder.Configuration["JwtSettings:Audience"],
+
+        IssuerSigningKey = new SymmetricSecurityKey(key),
+        ClockSkew = TimeSpan.Zero
+    };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = context =>
+        {
+            Console.WriteLine(
+                $"JWT AUTHENTICATION FAILED: {context.Exception}"
+            );
+
+            return Task.CompletedTask;
+        },
+
+        OnChallenge = context =>
+        {
+            Console.WriteLine(
+                $"JWT CHALLENGE: {context.Error} - {context.ErrorDescription}"
+            );
+
+            return Task.CompletedTask;
+        }
+    };
 });
 
 // .AddGoogle(options =>
@@ -210,6 +237,19 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders =
         ForwardedHeaders.XForwardedFor |
         ForwardedHeaders.XForwardedProto;
+});
+
+builder.Services.AddFido2(options =>
+{
+    var passkeySettings = builder.Configuration
+        .GetSection("Passkeys");
+
+    options.RPID = passkeySettings["RPID"]!;
+    options.RPName = passkeySettings["RPName"]!;
+
+    options.Origins = passkeySettings
+        .GetSection("Origins")
+        .Get<HashSet<string>>()!;
 });
 
 var app = builder.Build();
