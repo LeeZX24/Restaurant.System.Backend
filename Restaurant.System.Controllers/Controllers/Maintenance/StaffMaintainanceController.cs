@@ -3,12 +3,13 @@ using Restaurant.System.Models.Dtos.Shared;
 using Restaurant.System.Models.Enums;
 using Restaurant.System.Models.Dtos;
 using Restaurant.System.Services.Interfaces.Maintenance;
+using Restaurant.System.Controllers.Controllers.Base;
 
 namespace Restaurant.System.Controllers.Controllers.Maintenance
 {
     [ApiController]
-    [Route("api/maintenance/staff")]
-    public class StaffMaintenanceController : ControllerBase
+    [Route("maintenance/staff")]
+    public class StaffMaintenanceController : ApiControllerBase
     {
         private readonly IStaffMaintenanceService _staffMaintenanceService;
 
@@ -38,13 +39,13 @@ namespace Restaurant.System.Controllers.Controllers.Maintenance
         }
 
         [HttpPost("create")]
-        public async Task<ActionResult<UserDto>> AddNewStaff([FromBody] StaffDto staffDetails)
+        public async Task<ActionResult<StaffDto>> AddNewStaff([FromBody] StaffDto staffDetails)
         {
             try
             {
                 var res = await _staffMaintenanceService.AddNewStaffAsync(staffDetails);
 
-                if (res.Status != Status.Success) return BadRequest(new { Message = res.ResponseDetails.Message });
+                if (res.ResponseDetails.IsFailed) return BadRequest(new { Message = res.ResponseDetails.Message });
 
                 return Ok(res);
             }
@@ -65,7 +66,7 @@ namespace Restaurant.System.Controllers.Controllers.Maintenance
             {
                 var res = await _staffMaintenanceService.UpdateStaffDetailsAsync(staffDetails);
 
-                if (res.Status != Status.Success) return BadRequest(new { Message = res.ResponseDetails.Message });
+                if (res.ResponseDetails.IsFailed) return BadRequest(new { Message = res.ResponseDetails.Message });
 
                 return Ok(res);
             }
@@ -86,7 +87,7 @@ namespace Restaurant.System.Controllers.Controllers.Maintenance
             {
                 var res = await _staffMaintenanceService.DeleteStaffAsync(staffDetails.Username);
 
-                if (res.Status != Status.Success) return BadRequest(new { Message = res.ResponseDetails.Message });
+                if (res.ResponseDetails.IsFailed) return BadRequest(new { Message = res.ResponseDetails.Message });
 
                 return Ok(res);
             }
