@@ -25,6 +25,7 @@ namespace Restaurant.System.Data.Extensions
             services.AddScoped<IDropdownService, DropdownService>();
             services.AddScoped<IAuthenticationChallengeService, AuthenticationChallengeService>();
             services.AddScoped<IPasskeyCredentialService, PasskeyCredentialService>();
+            services.AddScoped<IOpaqueCredentialService, OpaqueCredentialService>();
             // services.AddScoped<IMemberService, MemberService>();
 
 

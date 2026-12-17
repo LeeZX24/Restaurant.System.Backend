@@ -239,17 +239,39 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         ForwardedHeaders.XForwardedProto;
 });
 
+var passkeySettings = builder.Configuration
+    .GetSection("Passkeys");
+
+var rpId = passkeySettings["RPID"];
+var rpName = passkeySettings["RPName"];
+
+var origins = passkeySettings
+    .GetSection("Origins")
+    .Get<HashSet<string>>();
+
+if (string.IsNullOrWhiteSpace(rpId))
+{
+    throw new InvalidOperationException(
+        "Passkeys:RPID is missing.");
+}
+
+if (string.IsNullOrWhiteSpace(rpName))
+{
+    throw new InvalidOperationException(
+        "Passkeys:RPName is missing.");
+}
+
+if (origins is null || origins.Count == 0)
+{
+    throw new InvalidOperationException(
+        "Passkeys:Origins must contain at least one origin.");
+}
+
 builder.Services.AddFido2(options =>
 {
-    var passkeySettings = builder.Configuration
-        .GetSection("Passkeys");
-
-    options.RPID = passkeySettings["RPID"]!;
-    options.RPName = passkeySettings["RPName"]!;
-
-    options.Origins = passkeySettings
-        .GetSection("Origins")
-        .Get<HashSet<string>>()!;
+    options.RPID = rpId;
+    options.RPName = rpName;
+    options.Origins = origins;
 });
 
 var app = builder.Build();
